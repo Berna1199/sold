@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aviator - Sinais</title>
+
+  <!-- Manifesto para PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0b0c">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0b0b0c;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+      text-align: center;
+    }
+    h1 { color: #ff3366; }
+    button {
+      margin-top: 20px;
+      padding: 15px 25px;
+      background: #ff3366;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover { background: #ff6699; }
+  </style>
+</head>
+<body>
+  <h1>🚀 Aviator - Sinais</h1>
+  <p>Receba uma notificação 1 minuto antes da próxima rodada!</p>
+  <button onclick="ativarNotificacoes()">Ativar Notificações</button>
+
+  <script>
+    // Registrar service worker
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js")
+        .then(() => console.log("✅ Service Worker registrado"))
+        .catch(err => console.error("Erro SW:", err));
+    }
+
+    async function ativarNotificacoes() {
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        agendarRodadas();
+        alert("✅ Notificações ativadas!");
+      } else {
+        alert("❌ Você precisa permitir notificações.");
+      }
+    }
+
+    function agendarRodadas() {
+      const agora = new Date();
+      const minutoAtual = agora.getMinutes();
+      const proximaRodadaMinuto = Math.ceil(minutoAtual / 5) * 5;
+      const proximaRodada = new Date(agora);
+      proximaRodada.setMinutes(proximaRodadaMinuto, 0, 0);
+
+      // Notificar 1 min antes
+      const alerta = new Date(proximaRodada.getTime() - 60 * 1000);
+
+      const tempoRestante = alerta.getTime() - agora.getTime();
+      if (tempoRestante > 0) {
+        setTimeout(() => {
+          navigator.serviceWorker.ready.then(reg => {
+            reg.showNotification("🚀 Aviator - Próxima Rodada", {
+              body: "Próxima rodada às " + 
+                proximaRodada.getHours().toString().padStart(2, "0") + ":" +
+                proximaRodada.getMinutes().toString().padStart(2, "0"),
+              icon: "icon.png",
+              badge: "icon.png",
+              vibrate: [200, 100, 200],
+            });
+          });
+        }, tempoRestante);
+      }
+    }
+  </script>
+</body>
+</html>
